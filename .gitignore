@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+.env
+workspace/
+results.tsv
+tasks.json
+node_modules/
+gui/dist/
+.vite/
+*.egg-info/
