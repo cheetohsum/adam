@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react'
 import { Dashboard } from './components/Dashboard'
+import { SetupScreen } from './components/SetupScreen'
 import { useAutoDevSocket } from './hooks/useAutoDevSocket'
 
 export interface Task {
@@ -62,13 +63,26 @@ function App() {
   const [tasks, setTasks] = useState<TasksData>({ tasks: [], task_history: [] })
   const [history, setHistory] = useState<IterationResult[]>([])
   const [activeTab, setActiveTab] = useState<string>('kanban')
+  const [needsSetup, setNeedsSetup] = useState<boolean | null>(null)
 
   const { lastEvent, connected } = useAutoDevSocket()
 
-  // Fetch initial data
+  // Fetch initial data and detect if setup is needed
   useEffect(() => {
     fetch(`${API}/status`).then(r => r.json()).then(setStatus).catch(() => {})
-    fetch(`${API}/tasks`).then(r => r.json()).then(setTasks).catch(() => {})
+    fetch(`${API}/tasks`).then(r => r.json()).then(data => {
+      setTasks(data)
+      // Show setup screen if no tasks exist yet
+      if (!data.tasks || data.tasks.length === 0) {
+        // Also check if program.md still has the template goal
+        fetch(`${API}/program`).then(r => r.json()).then(prog => {
+          const isTemplate = (prog.content || '').includes('[describe your application here]')
+          setNeedsSetup(isTemplate)
+        }).catch(() => setNeedsSetup(false))
+      } else {
+        setNeedsSetup(false)
+      }
+    }).catch(() => setNeedsSetup(false))
     fetch(`${API}/history`).then(r => r.json()).then(setHistory).catch(() => {})
   }, [])
 
@@ -114,6 +128,26 @@ function App() {
   const refreshTasks = async () => {
     const data = await fetch(`${API}/tasks`).then(r => r.json())
     setTasks(data)
+  }
+
+  // Loading state
+  if (needsSetup === null) {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-slate-900 to-slate-800 flex items-center justify-center">
+        <div className="text-slate-500 text-sm">Loading...</div>
+      </div>
+    )
+  }
+
+  // Setup screen for first-time users
+  if (needsSetup) {
+    return (
+      <SetupScreen onSetupComplete={() => {
+        setNeedsSetup(false)
+        // Refresh tasks in case decomposition happened
+        fetch(`${API}/tasks`).then(r => r.json()).then(setTasks).catch(() => {})
+      }} />
+    )
   }
 
   return (
