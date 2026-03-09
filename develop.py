@@ -1,4 +1,4 @@
-"""Builder agent — Claude API tool-use loop for developing software."""
+"""Builder agent — LLM tool-use loop for developing software."""
 
 from __future__ import annotations
 
@@ -7,9 +7,8 @@ import os
 import subprocess
 from pathlib import Path
 
-import anthropic
+from llm import chat_completion, resolve_model
 
-MODEL = os.getenv("AUTODEV_MODEL", "claude-sonnet-4-6")
 MAX_TOKENS = 16384
 
 
@@ -132,7 +131,7 @@ def decompose_goal(program: dict) -> list[dict]:
 
     Returns a list of task dicts with id, title, description, priority, depends_on.
     """
-    client = anthropic.Anthropic()
+    model = resolve_model(program, "develop")
 
     goal = program.get("goal", "")
     requirements = program.get("requirements", [])
@@ -164,8 +163,8 @@ Aim for 5-15 tasks depending on project complexity.
 
 Return ONLY the JSON array, no other text."""
 
-    response = client.messages.create(
-        model=MODEL,
+    response = chat_completion(
+        model=model,
         max_tokens=4096,
         messages=[{"role": "user", "content": prompt}],
     )
@@ -213,7 +212,7 @@ def develop(
     Returns:
         Summary of what was done.
     """
-    client = anthropic.Anthropic()
+    model = resolve_model(program, "develop")
 
     goal = program.get("goal", "")
     requirements = program.get("requirements", [])
@@ -292,8 +291,8 @@ You work in the workspace directory and have access to file system tools and she
     # Tool-use loop
     summary_parts = []
     for _turn in range(50):  # max 50 tool-use turns
-        response = client.messages.create(
-            model=MODEL,
+        response = chat_completion(
+            model=model,
             max_tokens=MAX_TOKENS,
             system=system,
             tools=all_tools,

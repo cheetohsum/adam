@@ -68,11 +68,25 @@ def parse_program(path: Path = PROGRAM_FILE) -> dict:
         "weights": {},
         "constraints": [],
         "mcp_servers": [],
+        "models": {},
     }
 
     current_section = None
+    in_comment = False
     for line in text.split("\n"):
         stripped = line.strip()
+
+        # Track multi-line HTML comments
+        if "<!--" in stripped:
+            if "-->" not in stripped or stripped.index("<!--") < stripped.index("-->"):
+                in_comment = True
+            if "-->" in stripped and stripped.index("-->") > stripped.index("<!--"):
+                in_comment = False
+            continue
+        if in_comment:
+            if "-->" in stripped:
+                in_comment = False
+            continue
 
         # Section headers
         if stripped.startswith("## Goal"):
@@ -93,6 +107,9 @@ def parse_program(path: Path = PROGRAM_FILE) -> dict:
         elif stripped.startswith("## Constraints"):
             current_section = "constraints"
             continue
+        elif stripped.startswith("## Model"):
+            current_section = "model"
+            continue
         elif stripped.startswith("## MCP Servers"):
             current_section = "mcp_servers"
             continue
@@ -100,8 +117,8 @@ def parse_program(path: Path = PROGRAM_FILE) -> dict:
             current_section = None
             continue
 
-        # Skip comments and empty lines for parsing
-        if stripped.startswith("<!--") or stripped.startswith("-->") or not stripped:
+        # Skip empty lines
+        if not stripped:
             continue
 
         if current_section == "goal" and stripped:
@@ -123,6 +140,13 @@ def parse_program(path: Path = PROGRAM_FILE) -> dict:
                 program["weights"][dim] = int(match.group(2)) / 100
         elif current_section == "constraints" and stripped.startswith("- "):
             program["constraints"].append(stripped[2:])
+        elif current_section == "model":
+            # "- develop: ollama/qwen3:32b" or bare "ollama/qwen3:32b"
+            role_match = re.match(r"-\s*(\w+):\s*(.+)", stripped)
+            if role_match:
+                program["models"][role_match.group(1).lower()] = role_match.group(2).strip()
+            elif stripped and not stripped.startswith("#"):
+                program["models"]["default"] = stripped
 
     # Parse MCP servers from code fence
     mcp_match = re.search(r"```mcp-servers\s*\n(.*?)```", text, re.DOTALL)

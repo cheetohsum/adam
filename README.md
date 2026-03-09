@@ -102,7 +102,7 @@ Weights are configurable in `program.md` and can be adjusted live while the loop
 
 - Python 3.11+
 - Node.js 18+
-- An `ANTHROPIC_API_KEY` in your environment or `.env`
+- An API key for your chosen provider (see [Multi-Provider Support](#multi-provider-support) below)
 
 ### Install
 
@@ -137,9 +137,74 @@ cd gui && npm install && cd ..
 
 | Variable | Default | Description |
 |----------|---------|-------------|
-| `ANTHROPIC_API_KEY` | (required) | Your Anthropic API key |
-| `AUTODEV_MODEL` | `claude-sonnet-4-6` | Claude model to use |
+| `ANTHROPIC_API_KEY` | — | Anthropic API key (if using Claude) |
+| `OPENAI_API_KEY` | — | OpenAI API key (if using GPT models) |
+| `AUTODEV_MODEL` | `anthropic/claude-sonnet-4-6` | Global model override (LiteLLM format) |
 | `AUTODEV_MAX_ITERATIONS` | `100` | Maximum iterations |
+
+## Multi-Provider Support
+
+AutoDev supports any LLM provider via [LiteLLM](https://docs.litellm.ai/). Configure the model in `program.md` using `provider/model-name` format:
+
+### Quick Examples
+
+**Anthropic (default):**
+```markdown
+## Model
+anthropic/claude-sonnet-4-6
+```
+
+**OpenAI:**
+```markdown
+## Model
+openai/gpt-4o
+```
+
+**Ollama (local, no API key needed):**
+```markdown
+## Model
+ollama/qwen3:32b
+```
+
+**Mix providers per role** — e.g. cheap local model for development, strong cloud model for evaluation:
+```markdown
+## Model
+- develop: ollama/qwen3:32b
+- evaluate: anthropic/claude-sonnet-4-6
+- improve: ollama/qwen3:32b
+```
+
+### Supported Providers
+
+| Provider | Model format | API key env var |
+|----------|-------------|-----------------|
+| Anthropic | `anthropic/claude-sonnet-4-6` | `ANTHROPIC_API_KEY` |
+| OpenAI | `openai/gpt-4o` | `OPENAI_API_KEY` |
+| Ollama | `ollama/qwen3:32b` | None (local) |
+| DeepSeek | `deepseek/deepseek-chat` | `DEEPSEEK_API_KEY` |
+| Groq | `groq/llama-3.3-70b-versatile` | `GROQ_API_KEY` |
+| Together AI | `together_ai/meta-llama/...` | `TOGETHERAI_API_KEY` |
+| Azure OpenAI | `azure/gpt-4o` | `AZURE_API_KEY` |
+| Google Gemini | `gemini/gemini-2.0-flash` | `GEMINI_API_KEY` |
+
+See the full list at [LiteLLM Providers](https://docs.litellm.ai/docs/providers).
+
+### Local Models with Ollama
+
+1. Install [Ollama](https://ollama.ai) and pull a model:
+   ```bash
+   ollama pull qwen3:32b
+   ```
+2. Set the model in `program.md`:
+   ```markdown
+   ## Model
+   ollama/qwen3:32b
+   ```
+3. Run AutoDev — no API key needed.
+
+**Tool calling**: Models with native function-calling support (Qwen, Llama 3.1+, Mistral Large) use it automatically. For models without it, AutoDev falls back to prompt-based tool calling — tool definitions are injected into the system prompt and JSON responses are parsed.
+
+**Vision**: Visual evaluation requires a vision-capable model (Claude, GPT-4o, Gemini, LLaVA). If the configured model doesn't support vision, the visual score defaults to 0.5 with a note. You can set `Visual: 0%` in weights to disable it entirely, or use a per-role config to route evaluation to a vision model.
 
 ## Project Structure
 

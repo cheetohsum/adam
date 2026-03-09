@@ -6,9 +6,8 @@ import json
 import os
 from pathlib import Path
 
-import anthropic
+from llm import chat_completion, resolve_model
 
-MODEL = os.getenv("AUTODEV_MODEL", "claude-sonnet-4-6")
 MAX_TOKENS = 16384
 
 
@@ -39,7 +38,7 @@ def improve(
     """
     from develop import BUILTIN_TOOLS, _handle_builtin_tool
 
-    client = anthropic.Anthropic()
+    model = resolve_model(program, "improve")
 
     # Build the issue report
     console_errors = eval_result.get("console_errors", [])
@@ -153,8 +152,8 @@ found during automated evaluation. You do NOT add new features.
 
     summary_parts = []
     for _turn in range(30):  # max 30 tool-use turns for repair
-        response = client.messages.create(
-            model=MODEL,
+        response = chat_completion(
+            model=model,
             max_tokens=MAX_TOKENS,
             system=system,
             tools=all_tools,

@@ -35,6 +35,33 @@ auto
 - Structure: 5%
 - Errors: 5%
 
+## Model
+
+<!-- Which LLM to use. Format: provider/model-name (LiteLLM format).
+     Set a single model for all roles, or configure per-role:
+
+     Single model for everything:
+       ollama/qwen3:32b
+
+     Per-role (use a strong model for evaluation, cheaper for dev):
+       - develop: ollama/qwen3:32b
+       - evaluate: anthropic/claude-sonnet-4-6
+       - improve: ollama/qwen3:32b
+
+     Supported providers:
+       anthropic/claude-sonnet-4-6     Anthropic (default)
+       openai/gpt-4o                    OpenAI
+       ollama/qwen3:32b                 Ollama (local)
+       ollama/llama3.1:70b              Ollama (local)
+       deepseek/deepseek-chat           DeepSeek
+       together_ai/meta-llama/...       Together AI
+       groq/llama-3.3-70b-versatile     Groq
+       azure/gpt-4o                     Azure OpenAI
+
+     Or set AUTODEV_MODEL env var as a global override. -->
+
+anthropic/claude-sonnet-4-6
+
 ## Constraints
 
 - Build incrementally, test after each change

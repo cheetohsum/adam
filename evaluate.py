@@ -14,9 +14,7 @@ import subprocess
 import time
 from pathlib import Path
 
-import anthropic
-
-MODEL = os.getenv("AUTODEV_MODEL", "claude-sonnet-4-6")
+from llm import chat_completion, resolve_model, supports_vision
 
 
 # ---------------------------------------------------------------------------
@@ -89,8 +87,11 @@ def _evaluate_functionality(page_content: str, console_logs: list[str], task: di
 
 
 def _evaluate_visual_with_vision(screenshot_b64: str, program: dict, task: dict | None) -> tuple[float, list[str]]:
-    """Use Claude Vision to rate visual quality of a screenshot."""
-    client = anthropic.Anthropic()
+    """Use an LLM with vision to rate visual quality of a screenshot."""
+    model = resolve_model(program, "evaluate")
+
+    if not supports_vision(model):
+        return 0.5, [f"Vision evaluation skipped: {model} does not support image inputs"]
 
     criteria = program.get("quality_criteria", [
         "The UI must be visually polished and responsive",
@@ -102,8 +103,8 @@ def _evaluate_visual_with_vision(screenshot_b64: str, program: dict, task: dict 
     if task:
         task_context = f"\nThe current task being evaluated: {task.get('title', '')}: {task.get('description', '')}"
 
-    response = client.messages.create(
-        model=MODEL,
+    response = chat_completion(
+        model=model,
         max_tokens=1024,
         messages=[
             {
